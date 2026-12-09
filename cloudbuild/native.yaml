@@ -1,0 +1,33 @@
+steps:
+  - id: DOWNLOADING_SOURCE
+    name: gcr.io/cloud-builders/gsutil
+    args: ['cp', '${_SOURCE_GCS_URI}', '/workspace/source.zip']
+
+  - id: COMPILING
+    name: '${_WORKER_IMAGE}'
+    entrypoint: bash
+    env:
+      - 'DRX_PROJECT_NAME=${_PROJECT_NAME}'
+      - 'DRX_ARCH=${_ARCH}'
+      - 'DRX_CPP_STD=${_CPP_STD}'
+      - 'DRX_OPT_LEVEL=${_OPT_LEVEL}'
+    args:
+      - '-c'
+      - |
+        mkdir -p /workspace/src /workspace/out
+        unzip -q -o /workspace/source.zip -d /workspace/src
+        bash /opt/drx/scripts/build-native.sh /workspace/src /workspace/out
+
+  - id: UPLOADING_ARTIFACTS
+    name: gcr.io/cloud-builders/gsutil
+    args: ['-m', 'cp', '-r', '/workspace/out/*', '${_OUTPUT_GCS_PREFIX}']
+
+substitutions:
+  _WORKER_IMAGE: us-central1-docker.pkg.dev/derrexblog-471614/drx-workers/drx-build-worker:3.0.0
+  _SOURCE_GCS_URI: gs://drx-universal-compiler-artifacts-derrexblog-471614/source.zip
+  _OUTPUT_GCS_PREFIX: gs://drx-universal-compiler-artifacts-derrexblog-471614/out/
+  _PROJECT_NAME: DRXNativeCore
+  _ARCH: arm64-v8a
+  _CPP_STD: c++20
+  _OPT_LEVEL: -O2
+timeout: 900s

@@ -1,0 +1,99 @@
+{
+  "databaseId": "ai-studio-android-drxunive-b8424a65-2335-4c95-9a33-2b0626d4147c",
+  "entities": {
+    "UserProject": {
+      "title": "UserProject",
+      "description": "Synced DRX Universal Compiler project metadata owned by a signed-in user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of project owner" },
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "version": { "type": "string" },
+        "versionCode": { "type": "integer" },
+        "packageName": { "type": "string" },
+        "relativeFolder": { "type": "string" },
+        "description": { "type": "string" },
+        "gitBranch": { "type": "string" },
+        "compiler": { "type": "string" },
+        "architecture": { "type": "string" },
+        "buildType": { "type": "string" },
+        "outputFormat": { "type": "string" },
+        "lastBuildStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "name", "type", "version", "versionCode", "packageName",
+        "relativeFolder", "description", "gitBranch", "compiler", "architecture",
+        "buildType", "outputFormat", "lastBuildStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "BuildJobRecord": {
+      "title": "BuildJobRecord",
+      "description": "Cloud Build execution record and artifact reference owned by a signed-in user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "version": { "type": "string" },
+        "compilerVersion": { "type": "string" },
+        "architecture": { "type": "string" },
+        "outputFormat": { "type": "string" },
+        "outputFileName": { "type": "string" },
+        "outputPath": { "type": "string" },
+        "artifactUrl": { "type": "string" },
+        "status": { "type": "string" },
+        "stageNumber": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "exitCode": { "type": "integer" },
+        "missingBinary": { "type": "string" },
+        "errorSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "projectId", "projectName", "version", "compilerVersion",
+        "architecture", "outputFormat", "outputFileName", "outputPath", "artifactUrl",
+        "status", "stageNumber", "durationMs", "exitCode", "missingBinary",
+        "errorSummary", "createdAt", "updatedAt"
+      ]
+    },
+    "UserCloudPrefs": {
+      "title": "UserCloudPrefs",
+      "description": "Synced compiler and workspace preferences for a signed-in user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "themeMode": { "type": "string" },
+        "customAccentHex": { "type": "integer" },
+        "backendUrl": { "type": "string" },
+        "editorFontSizeSp": { "type": "integer" },
+        "wordWrap": { "type": "boolean" },
+        "showMinimap": { "type": "boolean" },
+        "gitAuthorName": { "type": "string" },
+        "highThinking": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "themeMode", "customAccentHex", "backendUrl", "editorFontSizeSp",
+        "wordWrap", "showMinimap", "gitAuthorName", "highThinking", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/UserProject" },
+      "description": "User-scoped DRX project metadata"
+    },
+    "/users/{userId}/builds/{buildId}": {
+      "schema": { "$ref": "#/entities/BuildJobRecord" },
+      "description": "User-scoped Cloud Build job history"
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserCloudPrefs" },
+      "description": "User-scoped compiler and UI preferences"
+    }
+  }
+}

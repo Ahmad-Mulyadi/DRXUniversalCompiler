@@ -1,0 +1,6 @@
+{
+  "name": "DRX Universal Compiler",
+  "description": "Multi-language developer workstation, adaptive code editor, Arduino studio, website builder, DRXUniversal storage engine, and AI build assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

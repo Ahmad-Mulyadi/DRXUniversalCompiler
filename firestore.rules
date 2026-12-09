@@ -1,0 +1,170 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function isNonEmptyStr(v, maxLen) {
+      return v is string && v.size() >= 1 && v.size() <= maxLen;
+    }
+
+    function isBoundedStr(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidProjectPayload(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'name', 'type', 'version', 'versionCode', 'packageName',
+        'relativeFolder', 'description', 'gitBranch', 'compiler', 'architecture',
+        'buildType', 'outputFormat', 'lastBuildStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'name', 'type', 'version', 'versionCode', 'packageName',
+        'relativeFolder', 'description', 'gitBranch', 'compiler', 'architecture',
+        'buildType', 'outputFormat', 'lastBuildStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.userId == userId &&
+      isNonEmptyStr(data.name, 120) &&
+      isNonEmptyStr(data.type, 40) &&
+      isNonEmptyStr(data.version, 32) &&
+      data.versionCode is int && data.versionCode >= 1 && data.versionCode <= 1000000 &&
+      isNonEmptyStr(data.packageName, 120) &&
+      isBoundedStr(data.relativeFolder, 200) &&
+      isBoundedStr(data.description, 500) &&
+      isNonEmptyStr(data.gitBranch, 64) &&
+      isNonEmptyStr(data.compiler, 64) &&
+      isNonEmptyStr(data.architecture, 32) &&
+      isNonEmptyStr(data.buildType, 16) &&
+      isNonEmptyStr(data.outputFormat, 16) &&
+      isNonEmptyStr(data.lastBuildStatus, 32) &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBuildPayload(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'projectId', 'projectName', 'version', 'compilerVersion',
+        'architecture', 'outputFormat', 'outputFileName', 'outputPath', 'artifactUrl',
+        'status', 'stageNumber', 'durationMs', 'exitCode', 'missingBinary',
+        'errorSummary', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'projectId', 'projectName', 'version', 'compilerVersion',
+        'architecture', 'outputFormat', 'outputFileName', 'outputPath', 'artifactUrl',
+        'status', 'stageNumber', 'durationMs', 'exitCode', 'missingBinary',
+        'errorSummary', 'createdAt', 'updatedAt'
+      ]) &&
+      data.userId == userId &&
+      isValidId(data.projectId) &&
+      isNonEmptyStr(data.projectName, 120) &&
+      isNonEmptyStr(data.version, 32) &&
+      isNonEmptyStr(data.compilerVersion, 64) &&
+      isNonEmptyStr(data.architecture, 32) &&
+      isNonEmptyStr(data.outputFormat, 16) &&
+      isBoundedStr(data.outputFileName, 160) &&
+      isBoundedStr(data.outputPath, 300) &&
+      isBoundedStr(data.artifactUrl, 500) &&
+      isNonEmptyStr(data.status, 32) &&
+      data.stageNumber is int && data.stageNumber >= 1 && data.stageNumber <= 14 &&
+      data.durationMs is int && data.durationMs >= 0 &&
+      data.exitCode is int &&
+      isBoundedStr(data.missingBinary, 120) &&
+      isBoundedStr(data.errorSummary, 1000) &&
+      isValidTimestamp(data.createdAt) &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPrefsPayload(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'themeMode', 'customAccentHex', 'backendUrl', 'editorFontSizeSp',
+        'wordWrap', 'showMinimap', 'gitAuthorName', 'highThinking', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'userId', 'themeMode', 'customAccentHex', 'backendUrl', 'editorFontSizeSp',
+        'wordWrap', 'showMinimap', 'gitAuthorName', 'highThinking', 'updatedAt'
+      ]) &&
+      data.userId == userId &&
+      isNonEmptyStr(data.themeMode, 40) &&
+      data.customAccentHex is int &&
+      isBoundedStr(data.backendUrl, 300) &&
+      data.editorFontSizeSp is int && data.editorFontSizeSp >= 10 && data.editorFontSizeSp <= 24 &&
+      data.wordWrap is bool &&
+      data.showMinimap is bool &&
+      isNonEmptyStr(data.gitAuthorName, 80) &&
+      data.highThinking is bool &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(projectId)
+        && isValidProjectPayload(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidId(projectId)
+        && isValidProjectPayload(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'type', 'version', 'versionCode', 'packageName',
+          'relativeFolder', 'description', 'gitBranch', 'compiler', 'architecture',
+          'buildType', 'outputFormat', 'lastBuildStatus', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/builds/{buildId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(buildId)
+        && isValidBuildPayload(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidId(buildId)
+        && isValidBuildPayload(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.projectId == resource.data.projectId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'stageNumber', 'durationMs', 'exitCode',
+          'outputFileName', 'outputPath', 'artifactUrl', 'missingBinary',
+          'errorSummary', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && prefId == 'settings'
+        && isValidPrefsPayload(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && prefId == 'settings'
+        && isValidPrefsPayload(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'themeMode', 'customAccentHex', 'backendUrl', 'editorFontSizeSp',
+          'wordWrap', 'showMinimap', 'gitAuthorName', 'highThinking', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId);
+    }
+  }
+}
